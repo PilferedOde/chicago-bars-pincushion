@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Chicago Libations &mdash; 3D Pin Cushion (33 W Huron Pivot Z=1) | PilferedOde</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0b0e14; color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+  canvas {
+    display: block;
+    width: 100vw; height: 100vh;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+
+  .hud {
+    position: absolute; top: 14px; left: 14px; z-index: 10;
+    background: rgba(13, 17, 23, 0.88);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px; padding: 10px 14px;
+    max-width: 335px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.72);
+  }
+  .hud-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    cursor: pointer; user-select: none;
+  }
+  .hud-title {
+    font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; color: #f0f6fc;
+  }
+  .hud-toggle { font-size: 11px; color: #8b949e; }
+  .hud-body {
+    margin-top: 10px; padding-top: 9px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .hud.collapsed .hud-body { display: none; }
+
+  .ctrl-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12px; color: #c9d1d9;
+  }
+  .ctrl-row label { white-space: nowrap; font-weight: 500; }
+  .ctrl-row input[type="range"] {
+    flex: 1; accent-color: #00f0ff; cursor: pointer;
+  }
+  .ctrl-row select {
+    flex: 1; background: #161b22; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 8px;
+    padding: 4px 8px; font-size: 12px; cursor: pointer;
+  }
+  .ctrl-val {
+    font-variant-numeric: tabular-nums;
+    color: #00f0ff; font-weight: 700;
+    min-width: 34px; text-align: right; font-size: 11.5px;
+  }
+
+  .legend-bar {
+    height: 6px; border-radius: 999px; width: 100%;
+    margin-top: 2px;
+    background: linear-gradient(90deg, #1d4ed8 0%, #00f0ff 32%, #d946ef 68%, #ff6b00 100%);
+  }
+  .legend-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: #8b949e; font-variant-numeric: tabular-nums;
+  }
+
+  .btn-row {
+    display: flex; gap: 6px; margin-top: 2px; flex-wrap: wrap;
+  }
+  .btn {
+    background: #161b22; border: 1px solid #30363d; color: #e6edf3;
+    border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .btn:hover { border-color: #00f0ff; color: #00f0ff; }
+  .btn.active {
+    background: rgba(0, 240, 255, 0.14);
+    border-color: #00f0ff; color: #00f0ff;
+  }
+  .hint {
+    font-size: 11px; color: #8b949e; line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<div class="hud" id="hud">
+  <div class="hud-header" id="hud-toggle">
+    <span class="hud-title">Chicago Libations &middot; 3D Pin Cushion</span>
+    <span class="hud-toggle" id="hud-chev">&#9662;</span>
+  </div>
+  <div class="hud-body">
+    <div class="ctrl-row">
+      <label for="sel-palette">Color Mode</label>
+      <select id="sel-palette">
+        <option value="heatmap" selected>Height Heatmap (Neon)</option>
+        <option value="blue-orange">Electric Blue &rarr; Orange</option>
+        <option value="white">Classic White</option>
+      </select>
+    </div>
+    <div id="legend-wrap">
+      <div class="legend-bar" id="legend-bar"></div>
+      <div class="legend-labels"><span>Z = 1</span><span>Z = 5</span><span>Z = 10</span><span>Z = 20</span></div>
+    </div>
+    <div class="ctrl-row">
+      <label for="rng-z">Z-Scale</label>
+      <input type="range" id="rng-z" min="20" max="240" step="5" value="115" />
+      <span class="ctrl-val" id="val-z">115</span>
+    </div>
+    <div class="ctrl-row">
+      <label for="rng-dot">Dot Size</label>
+      <input type="range" id="rng-dot" min="1.0" max="5.0" step="0.2" value="2.4" />
+      <span class="ctrl-val" id="val-dot">2.4</span>
+    </div>
+    <div class="ctrl-row">
+      <label for="rng-alpha">Ray Opacity</label>
+      <input type="range" id="rng-alpha" min="0.08" max="0.90" step="0.02" value="0.42" />
+      <span class="ctrl-val" id="val-alpha">42%</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn active" id="btn-spin">&#8635; Auto-Spin</button>
+      <button class="btn active" id="btn-rays">Rays: Gradient</button>
+      <button class="btn" id="btn-grid">Grid Plane</button>
+      <button class="btn" id="btn-reset">Reset</button>
+    </div>
+    <div class="hint">Drag to orbit around 33 W Huron &middot; Scroll / pinch to zoom &middot; Right-drag to pan</div>
+  </div>
+</div>
+
+<canvas id="scene"></canvas>
+
+<script>
+const POINTS = [[450,-2250,1],[-750,-2150,1],[150,-1750,1],[-50,-750,1],[150,-750,1],[150,-650,1],[-1050,-550,1],[-550,-550,1],[50,-450,1],[-750,-350,1],[-350,-350,1],[-750,-250,1],[-250,-250,1],[50,-250,1],[-750,-150,1],[-550,-150,1],[-950,-50,1],[-250,-50,1],[450,-50,1],[-1950,50,1],[-350,50,1],[-150,50,1],[50,50,1],[150,50,1],[-1350,150,1],[-1150,150,1],[-950,150,1],[-550,150,1],[-250,150,1],[-150,150,1],[450,150,1],[-750,250,1],[-650,250,1],[-250,250,1],[-50,250,1],[350,250,1],[-850,350,1],[-750,350,1],[-550,350,1],[-150,350,1],[-650,450,1],[-350,450,1],[150,450,1],[350,450,1],[-250,550,1],[750,550,1],[850,550,1],[450,650,1],[650,650,1],[-450,750,1],[-350,750,1],[-250,750,1],[-1550,850,1],[-1450,850,1],[-1350,850,1],[-550,850,1],[250,850,1],[-2750,950,1],[-2350,950,1],[-2750,1050,1],[-1950,1150,1],[-1850,1250,1],[-150,1350,1],[50,1350,1],[-2950,1450,1],[-1750,1450,1],[-950,1550,1],[-850,1550,1],[-50,1550,1],[-1750,1650,1],[-450,1650,1],[250,1650,1],[-1850,1750,1],[-750,1750,1],[-350,1750,1],[-1950,1850,1],[-1050,1850,1],[-250,1850,1],[-150,1850,1],[-2450,1950,1],[-2350,1950,1],[-2250,1950,1],[-2050,1950,1],[-950,1950,1],[-2950,2050,1],[-2350,2050,1],[-1950,2050,1],[-1150,2050,1],[-450,2050,1],[-2650,2150,1],[-2550,2150,1],[-2050,2250,1],[-1250,2250,1],[-650,2350,1],[-450,2350,1],[-1650,2450,1],[-1550,2450,1],[-1450,2450,1],[-750,2450,1],[-50,2450,1],[-3050,2550,1],[-1150,2750,1],[-3150,2850,1],[-1250,2850,1],[-850,2850,1],[-1250,2950,1],[-650,2950,1],[-1150,3050,1],[-750,3050,1],[-850,3150,1],[-650,3150,1],[-1550,3250,1],[-1050,3250,1],[-850,3250,1],[-750,3250,1],[-1950,3350,1],[-1650,3350,1],[-750,3350,1],[-2150,3450,1],[-1350,3450,1],[-950,3550,1],[-650,3550,1],[-1350,3650,1],[-1250,3650,1],[-950,3650,1],[-1050,3950,1],[-2350,4650,1],[-1150,4750,1],[-1550,5150,1],[-2250,6450,1],[50,-1350,2],[-1350,-950,2],[-1050,-950,2],[50,-650,2],[-50,-450,2],[-450,-250,2],[-350,-150,2],[50,-150,2],[150,-50,2],[-650,150,2],[-350,150,2],[150,150,2],[250,150,2],[-550,250,2],[-150,250,2],[350,350,2],[-750,450,2],[-750,550,2],[250,550,2],[-350,650,2],[-50,750,2],[250,950,2],[-50,1150,2],[50,1150,2],[-2050,1650,2],[-1850,1650,2],[-350,1650,2],[-150,1650,2],[-750,1850,2],[-2750,2250,2],[-1150,2250,2],[-950,2250,2],[-2850,2350,2],[-550,2450,2],[-550,2650,2],[-750,2850,2],[-950,2950,2],[-750,2950,2],[-550,2950,2],[-1950,3450,2],[-1350,3550,2],[-1150,3650,2],[-1250,4850,2],[-1150,4850,2],[-150,-2250,3],[-1450,-950,3],[-150,-450,3],[-250,-350,3],[-150,-350,3],[-50,-150,3],[150,-150,3],[150,250,3],[-950,350,3],[-50,350,3],[50,350,3],[150,650,3],[50,850,3],[50,950,3],[150,950,3],[-2350,1050,3],[-2050,1250,3],[-1950,1250,3],[-1750,1250,3],[50,1250,3],[-150,1450,3],[-750,1650,3],[-250,1650,3],[-1950,1750,3],[-1950,1950,3],[-750,1950,3],[-350,1950,3],[-2050,2050,3],[-750,2050,3],[-750,2150,3],[-950,2550,3],[-1050,2650,3],[-750,2650,3],[-750,2750,3],[-650,2850,3],[-550,2850,3],[-1450,3050,3],[-550,3050,3],[-950,3250,3],[-1050,3650,3],[-2250,4550,3],[-350,-50,4],[50,-50,4],[-750,150,4],[50,150,4],[-250,450,4],[350,650,4],[-1650,1250,4],[-150,1250,4],[-1750,1350,4],[-650,2250,4],[-750,2550,4],[-450,2850,4],[-550,3150,4],[-1650,3250,4],[-150,-150,5],[-50,-50,5],[350,550,5],[-250,650,5],[50,750,5],[150,850,5],[-1850,1450,5],[-450,2450,5],[-1050,3450,5],[-50,150,6],[50,250,6],[-150,450,6],[-150,550,6],[-50,550,6],[50,550,6],[450,550,6],[-50,650,6],[150,750,6],[-50,1250,6],[-150,1550,6],[-850,2450,6],[-950,3350,6],[-950,3450,6],[-1150,3750,6],[-150,650,7],[-1950,1650,7],[50,450,8],[-850,150,9],[150,550,9],[50,650,9],[50,1050,9],[-1050,3550,9],[250,650,11],[-1950,1550,11],[-150,750,13],[-50,450,20]];
+
+// 33 W Huron anchor placed at Z = 1, serving as both the ray target and stationary rotation pivot
+const ANCHOR_DOT = [-33, 700, 1];
+const RAY_TARGET = [-33, 700, 1];
+const CENTER = [-33, 700, 1];
+
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+
+let width = 0, height = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+let yaw = -0.95;
+let pitch = 0.36;
+let zoom = 0.145;
+let panX = 0;
+let panY = 85;
+
+let zScale = 115;
+let baseDotRadius = 2.4;
+let baseRayAlpha = 0.42;
+let autoSpin = true;
+let showGrid = false;
+let rayMode = 'gradient';
+let colorMode = 'heatmap';
+
+function lerpRgb(c1, c2, t) {
+  return [
+    Math.round(c1[0] + (c2[0] - c1[0]) * t),
+    Math.round(c1[1] + (c2[1] - c1[1]) * t),
+    Math.round(c1[2] + (c2[2] - c1[2]) * t)
+  ];
+}
+
+function sampleStops(stops, t) {
+  const clamped = Math.max(0, Math.min(1, t));
+  const scaled = clamped * (stops.length - 1);
+  const idx = Math.min(stops.length - 2, Math.floor(scaled));
+  return lerpRgb(stops[idx], stops[idx + 1], scaled - idx);
+}
+
+function zNorm(z) {
+  return Math.pow(Math.max(0, Math.min(1, (z - 1) / 19)), 0.58);
+}
+
+const HEATMAP_STOPS = [
+  [37, 99, 235],
+  [0, 240, 255],
+  [217, 70, 239],
+  [255, 107, 0],
+  [255, 220, 120]
+];
+
+const BLUE_ORANGE_STOPS = [
+  [0, 132, 255],
+  [0, 240, 255],
+  [255, 140, 0],
+  [255, 69, 0]
+];
+
+function getHeightRgb(z) {
+  if (colorMode === 'white') return [255, 255, 255];
+  const t = zNorm(z);
+  if (colorMode === 'blue-orange') return sampleStops(BLUE_ORANGE_STOPS, t);
+  return sampleStops(HEATMAP_STOPS, t);
+}
+
+function project(wx, wy, wz) {
+  const dx = wx - CENTER[0];
+  const dy = wy - CENTER[1];
+  const dz = wz - CENTER[2] * zScale;
+
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const rx = dx * cy - dy * sy;
+  const ry = dx * sy + dy * cy;
+
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const fy = ry * cp - dz * sp;
+  const fz = ry * sp + dz * cp;
+
+  const fovDist = 6800;
+  const depth = fovDist + fy;
+  if (depth <= 120) return null;
+  const persp = fovDist / depth;
+
+  return {
+    x: width * 0.5 + panX + rx * zoom * persp,
+    y: height * 0.54 + panY - fz * zoom * persp,
+    scale: persp,
+    depth: depth
+  };
+}
+
+function drawGrid() {
+  ctx.lineWidth = 0.7;
+  for (let gx = -3200; gx <= 800; gx += 400) {
+    const p1 = project(gx, -2400, 0);
+    const p2 = project(gx, 6400, 0);
+    if (!p1 || !p2) continue;
+    ctx.strokeStyle = (gx === 0) ? 'rgba(0, 240, 255, 0.35)' : 'rgba(56, 189, 248, 0.13)';
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+  for (let gy = -2400; gy <= 6400; gy += 400) {
+    const p1 = project(-3200, gy, 0);
+    const p2 = project(800, gy, 0);
+    if (!p1 || !p2) continue;
+    ctx.strokeStyle = (gy === 0) ? 'rgba(0, 240, 255, 0.35)' : 'rgba(56, 189, 248, 0.13)';
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+}
+
+function render() {
+  ctx.fillStyle = '#0b0e14';
+  ctx.fillRect(0, 0, width, height);
+
+  if (autoSpin) yaw += 0.0028;
+  if (showGrid) drawGrid();
+
+  const targetProj = project(RAY_TARGET[0], RAY_TARGET[1], RAY_TARGET[2] * zScale);
+  const anchorProj = project(ANCHOR_DOT[0], ANCHOR_DOT[1], ANCHOR_DOT[2] * zScale);
+
+  const projected = [];
+  for (let i = 0; i < POINTS.length; i++) {
+    const pt = POINTS[i];
+    const p = project(pt[0], pt[1], pt[2] * zScale);
+    if (p) {
+      projected.push({ x: p.x, y: p.y, scale: p.scale, depth: p.depth, z: pt[2] });
+    }
+  }
+  projected.sort((a, b) => b.depth - a.depth);
+
+  if (targetProj && rayMode !== 'none') {
+    ctx.lineCap = 'round';
+    for (let i = 0; i < projected.length; i++) {
+      const p = projected[i];
+      const rgb = getHeightRgb(p.z);
+      const zBoost = 0.62 + 0.68 * (p.z / 20);
+      const alpha = Math.min(0.95, baseRayAlpha * zBoost);
+      ctx.lineWidth = (0.55 + 0.55 * (p.z / 20)) * Math.max(0.65, p.scale);
+
+      if (rayMode === 'gradient' && colorMode !== 'white') {
+        const grad = ctx.createLinearGradient(targetProj.x, targetProj.y, p.x, p.y);
+        grad.addColorStop(0, 'rgba(56, 189, 248, ' + (alpha * 0.45).toFixed(3) + ')');
+        grad.addColorStop(1, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha.toFixed(3) + ')');
+        ctx.strokeStyle = grad;
+      } else {
+        ctx.strokeStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha.toFixed(3) + ')';
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(targetProj.x, targetProj.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
+  }
+
+  for (let i = 0; i < projected.length; i++) {
+    const p = projected[i];
+    const rgb = getHeightRgb(p.z);
+    const zRadiusBoost = 0.85 + 0.55 * (p.z / 20);
+    const r = Math.max(1.1, baseDotRadius * zRadiusBoost * p.scale);
+    ctx.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (anchorProj) {
+    const ar = Math.max(4.5, baseDotRadius * 2.5 * anchorProj.scale);
+    ctx.save();
+    ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(anchorProj.x, anchorProj.y, ar, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(render);
+}
+
+let isDragging = false;
+let dragMode = 'orbit';
+let lastX = 0, lastY = 0;
+let lastPinchDist = 0;
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  isDragging = true;
+  dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+  lastX = e.clientX;
+  lastY = e.clientY;
+  autoSpin = false;
+  document.getElementById('btn-spin').classList.remove('active');
+});
+
+window.addEventListener('pointermove', e => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  if (dragMode === 'pan') {
+    panX += dx;
+    panY += dy;
+  } else {
+    yaw += dx * 0.0065;
+    pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * 0.0065));
+  }
+});
+
+window.addEventListener('pointerup', () => { isDragging = false; });
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.09 : 0.91;
+  zoom = Math.max(0.03, Math.min(1.4, zoom * factor));
+}, { passive: false });
+
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) {
+    isDragging = false;
+    lastPinchDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchmove', e => {
+  if (e.touches.length === 2) {
+    const dist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    if (lastPinchDist > 0) zoom = Math.max(0.03, Math.min(1.4, zoom * (dist / lastPinchDist)));
+    lastPinchDist = dist;
+  }
+}, { passive: true });
+
+const hud = document.getElementById('hud');
+const hudChev = document.getElementById('hud-chev');
+document.getElementById('hud-toggle').addEventListener('click', () => {
+  const collapsed = hud.classList.toggle('collapsed');
+  hudChev.innerHTML = collapsed ? '&#9656;' : '&#9662;';
+});
+
+const legendWrap = document.getElementById('legend-wrap');
+const legendBar = document.getElementById('legend-bar');
+document.getElementById('sel-palette').addEventListener('change', e => {
+  colorMode = e.target.value;
+  if (colorMode === 'white') {
+    legendWrap.style.display = 'none';
+  } else if (colorMode === 'blue-orange') {
+    legendWrap.style.display = 'block';
+    legendBar.style.background = 'linear-gradient(90deg, #0084ff 0%, #00f0ff 40%, #ff8c00 75%, #ff4500 100%)';
+  } else {
+    legendWrap.style.display = 'block';
+    legendBar.style.background = 'linear-gradient(90deg, #2563eb 0%, #00f0ff 32%, #d946ef 68%, #ff6b00 100%)';
+  }
+});
+
+document.getElementById('rng-z').addEventListener('input', e => {
+  zScale = parseFloat(e.target.value);
+  document.getElementById('val-z').textContent = zScale;
+});
+
+document.getElementById('rng-dot').addEventListener('input', e => {
+  baseDotRadius = parseFloat(e.target.value);
+  document.getElementById('val-dot').textContent = baseDotRadius.toFixed(1);
+});
+
+document.getElementById('rng-alpha').addEventListener('input', e => {
+  baseRayAlpha = parseFloat(e.target.value);
+  document.getElementById('val-alpha').textContent = Math.round(baseRayAlpha * 100) + '%';
+});
+
+const btnSpin = document.getElementById('btn-spin');
+btnSpin.addEventListener('click', () => {
+  autoSpin = !autoSpin;
+  btnSpin.classList.toggle('active', autoSpin);
+});
+
+const btnRays = document.getElementById('btn-rays');
+btnRays.addEventListener('click', () => {
+  if (rayMode === 'gradient') {
+    rayMode = 'solid';
+    btnRays.textContent = 'Rays: Solid';
+    btnRays.classList.add('active');
+  } else if (rayMode === 'solid') {
+    rayMode = 'none';
+    btnRays.textContent = 'No Rays';
+    btnRays.classList.remove('active');
+  } else {
+    rayMode = 'gradient';
+    btnRays.textContent = 'Rays: Gradient';
+    btnRays.classList.add('active');
+  }
+});
+
+const btnGrid = document.getElementById('btn-grid');
+btnGrid.addEventListener('click', () => {
+  showGrid = !showGrid;
+  btnGrid.classList.toggle('active', showGrid);
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  yaw = -0.95; pitch = 0.36; zoom = 0.145; panX = 0; panY = 85;
+  zScale = 115;
+  document.getElementById('rng-z').value = 115;
+  document.getElementById('val-z').textContent = '115';
+});
+
+if (window.innerWidth <= 640) {
+  hud.classList.add('collapsed');
+  hudChev.innerHTML = '&#9656;';
+}
+
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
