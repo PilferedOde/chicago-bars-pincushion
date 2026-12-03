@@ -124,10 +124,6 @@
     display: flex; justify-content: space-between;
     font-size: 9.5px; color: #8b949e; font-variant-numeric: tabular-nums;
   }
-  .adv-footer {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    margin-top: 3px;
-  }
   .hint {
     font-size: 10.5px; color: #8b949e; line-height: 1.35;
   }
@@ -176,7 +172,7 @@
 
       <div class="ctrl-row">
         <label for="rng-z">Z-Scale</label>
-        <input type="range" id="rng-z" min="20" max="240" step="5" value="115" />
+        <input type="range" id="rng-z" min="0" max="240" step="5" value="115" />
         <span class="ctrl-val" id="val-z">115</span>
       </div>
 
@@ -200,7 +196,7 @@
 
       <div class="ctrl-row">
         <label for="rng-spin">Spin Rate</label>
-        <input type="range" id="rng-spin" min="-2.0" max="3.0" step="0.1" value="1.0" />
+        <input type="range" id="rng-spin" min="-2.0" max="10.0" step="0.1" value="1.0" />
         <span class="ctrl-val" id="val-spin">1.0x</span>
       </div>
 
@@ -212,7 +208,7 @@
 
       <div class="ctrl-row">
         <label for="rng-zoom">Zoom</label>
-        <input type="range" id="rng-zoom" min="0.04" max="0.45" step="0.005" value="0.145" />
+        <input type="range" id="rng-zoom" min="0.04" max="1.00" step="0.01" value="0.145" />
         <span class="ctrl-val" id="val-zoom">0.15</span>
       </div>
 
@@ -258,7 +254,7 @@ const DEFAULTS = {
   xyScale: 1.0,        // 1.0 = 100% true X,Y spread; 0.0 = collapsed onto (0,0)
   dotSize: 2.4,
   rayAlpha: 0.42,
-  spinRate: 1.0,       // Multiplier on base spin velocity
+  spinRate: 1.0,       // Multiplier on base spin velocity (-2.0x to 10.0x)
   pauseSec: 1.5,       // Pause duration (0.0 to 5.0 seconds) during automated tours
   rayMode: 'gradient', // 'gradient' | 'solid' | 'none'
   colorMode: 'heatmap',// 'heatmap' | 'blue-orange' | 'white'
@@ -374,8 +370,8 @@ function generateRandomState() {
   const yawDelta = yawDir * randBetween(1.2, 3.15);
   const newPitch = randBetween(0.08, 1.38);
   const newRoll = (Math.random() < 0.65) ? randBetween(-0.24, 0.24) : 0.0;
-  const newZoom = randBetween(0.10, 0.27);
-  const newZScale = Math.round(randBetween(35, 220) / 5) * 5;
+  const newZoom = randBetween(0.10, 0.34);
+  const newZScale = Math.round(randBetween(0, 220) / 5) * 5;
   const newXyScale = (Math.random() < 0.72) ? 1.0 : Math.round(randBetween(0.25, 0.95) * 100) / 100;
   const newDotSize = Math.round(randBetween(1.6, 3.6) * 5) / 5;
   const newRayAlpha = Math.round(randBetween(0.24, 0.72) * 50) / 50;
@@ -436,7 +432,7 @@ function syncHudControls() {
   document.getElementById('rng-pause').value = pauseSec.toFixed(1);
   document.getElementById('val-pause').textContent = pauseSec.toFixed(1) + 's';
 
-  document.getElementById('rng-zoom').value = zoom.toFixed(3);
+  document.getElementById('rng-zoom').value = zoom.toFixed(2);
   document.getElementById('val-zoom').textContent = zoom.toFixed(2);
 
   const pitchDeg = Math.round(pitch * RAD2DEG);
@@ -761,7 +757,7 @@ canvas.addEventListener('wheel', e => {
   e.preventDefault();
   if (playMode !== 'off') stopAutomation();
   const factor = e.deltaY < 0 ? 1.09 : 0.91;
-  zoom = Math.max(0.04, Math.min(0.45, zoom * factor));
+  zoom = Math.max(0.04, Math.min(1.00, zoom * factor));
   syncHudControls();
 }, { passive: false });
 
@@ -783,7 +779,7 @@ canvas.addEventListener('touchmove', e => {
       e.touches[0].clientY - e.touches[1].clientY
     );
     if (lastPinchDist > 0) {
-      zoom = Math.max(0.04, Math.min(0.45, zoom * (dist / lastPinchDist)));
+      zoom = Math.max(0.04, Math.min(1.00, zoom * (dist / lastPinchDist)));
       syncHudControls();
     }
     lastPinchDist = dist;
