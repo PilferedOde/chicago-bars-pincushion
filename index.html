@@ -22,22 +22,29 @@
 
   .hud {
     position: absolute; top: 14px; left: 14px; z-index: 10;
-    background: rgba(13, 17, 23, 0.88);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    background: rgba(13, 17, 23, 0.90);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 12px; padding: 10px 14px;
-    max-width: 355px;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.72);
+    max-width: 365px;
+    max-height: calc(100vh - 28px);
+    overflow-y: auto;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.75);
   }
   .hud-header {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    cursor: pointer; user-select: none;
+    user-select: none;
   }
   .hud-title {
     font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em;
     text-transform: uppercase; color: #f0f6fc;
+    cursor: default;
   }
-  .hud-toggle { font-size: 11px; color: #8b949e; }
+  .hud-toggle {
+    font-size: 12px; color: #8b949e; cursor: pointer;
+    padding: 2px 6px; border-radius: 6px;
+  }
+  .hud-toggle:hover { color: #00f0ff; }
   .hud-body {
     margin-top: 10px; padding-top: 9px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -45,37 +52,8 @@
   }
   .hud.collapsed .hud-body { display: none; }
 
-  .ctrl-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    font-size: 12px; color: #c9d1d9;
-  }
-  .ctrl-row label { white-space: nowrap; font-weight: 500; }
-  .ctrl-row input[type="range"] {
-    flex: 1; accent-color: #00f0ff; cursor: pointer;
-  }
-  .ctrl-row select {
-    flex: 1; background: #161b22; color: #e6edf3;
-    border: 1px solid #30363d; border-radius: 8px;
-    padding: 4px 8px; font-size: 12px; cursor: pointer;
-  }
-  .ctrl-val {
-    font-variant-numeric: tabular-nums;
-    color: #00f0ff; font-weight: 700;
-    min-width: 34px; text-align: right; font-size: 11.5px;
-  }
-
-  .legend-bar {
-    height: 6px; border-radius: 999px; width: 100%;
-    margin-top: 2px;
-    background: linear-gradient(90deg, #1d4ed8 0%, #00f0ff 32%, #d946ef 68%, #ff6b00 100%);
-  }
-  .legend-labels {
-    display: flex; justify-content: space-between;
-    font-size: 10px; color: #8b949e; font-variant-numeric: tabular-nums;
-  }
-
   .btn-row {
-    display: flex; gap: 6px; margin-top: 2px; flex-wrap: wrap;
+    display: flex; gap: 6px; flex-wrap: wrap;
   }
   .btn {
     background: #161b22; border: 1px solid #30363d; color: #e6edf3;
@@ -95,54 +73,167 @@
     background: rgba(217, 70, 239, 0.18);
     border-color: #d946ef; color: #f0abfc;
   }
+  .btn.copy-ok {
+    background: rgba(34, 197, 94, 0.2);
+    border-color: #22c55e; color: #86efac;
+  }
+
+  /* Hidden Advanced Studio Drawer */
+  .adv-panel {
+    display: none;
+    margin-top: 4px;
+    padding-top: 9px;
+    border-top: 1px dashed rgba(0, 240, 255, 0.28);
+    flex-direction: column;
+    gap: 7px;
+  }
+  .hud.lab-open .adv-panel {
+    display: flex;
+  }
+  .adv-banner {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #00f0ff;
+    margin-bottom: 2px;
+  }
+  .ctrl-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; color: #c9d1d9;
+  }
+  .ctrl-row label {
+    white-space: nowrap; font-weight: 500; min-width: 78px;
+  }
+  .ctrl-row input[type="range"] {
+    flex: 1; accent-color: #00f0ff; cursor: pointer; min-width: 110px;
+  }
+  .ctrl-row select {
+    flex: 1; background: #161b22; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 8px;
+    padding: 4px 8px; font-size: 11.5px; cursor: pointer;
+  }
+  .ctrl-val {
+    font-variant-numeric: tabular-nums;
+    color: #00f0ff; font-weight: 700;
+    min-width: 44px; text-align: right; font-size: 11px;
+  }
+  .legend-bar {
+    height: 5px; border-radius: 999px; width: 100%;
+    background: linear-gradient(90deg, #1d4ed8 0%, #00f0ff 32%, #d946ef 68%, #ff6b00 100%);
+  }
+  .legend-labels {
+    display: flex; justify-content: space-between;
+    font-size: 9.5px; color: #8b949e; font-variant-numeric: tabular-nums;
+  }
+  .adv-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-top: 3px;
+  }
   .hint {
-    font-size: 11px; color: #8b949e; line-height: 1.4;
+    font-size: 10.5px; color: #8b949e; line-height: 1.35;
   }
 </style>
 </head>
 <body>
 
 <div class="hud" id="hud">
-  <div class="hud-header" id="hud-toggle">
-    <span class="hud-title">Experiments in Applied Bar Physics</span>
-    <span class="hud-toggle" id="hud-chev">&#9662;</span>
+  <div class="hud-header">
+    <span class="hud-title" id="hud-title">Experiments in Applied Bar Physics</span>
+    <span class="hud-toggle" id="hud-chev" title="Collapse / Expand">&#9662;</span>
   </div>
+
   <div class="hud-body">
-    <div class="ctrl-row">
-      <label for="sel-palette">Color Mode</label>
-      <select id="sel-palette">
-        <option value="heatmap" selected>Height Heatmap (Neon)</option>
-        <option value="blue-orange">Electric Blue &rarr; Orange</option>
-        <option value="white">Classic White</option>
-      </select>
-    </div>
-    <div id="legend-wrap">
-      <div class="legend-bar" id="legend-bar"></div>
-      <div class="legend-labels"><span>Z = 1</span><span>Z = 5</span><span>Z = 10</span><span>Z = 20</span></div>
-    </div>
-    <div class="ctrl-row">
-      <label for="rng-z">Z-Scale</label>
-      <input type="range" id="rng-z" min="20" max="240" step="5" value="115" />
-      <span class="ctrl-val" id="val-z">115</span>
-    </div>
-    <div class="ctrl-row">
-      <label for="rng-dot">Dot Size</label>
-      <input type="range" id="rng-dot" min="1.0" max="5.0" step="0.2" value="2.4" />
-      <span class="ctrl-val" id="val-dot">2.4</span>
-    </div>
-    <div class="ctrl-row">
-      <label for="rng-alpha">Ray Opacity</label>
-      <input type="range" id="rng-alpha" min="0.08" max="0.90" step="0.02" value="0.42" />
-      <span class="ctrl-val" id="val-alpha">42%</span>
-    </div>
+    <!-- Minimal Public Control Bar -->
     <div class="btn-row">
-      <button class="btn" id="btn-seq">&#9654; Play Sequence</button>
+      <button class="btn" id="btn-seq">&#9654; Play Tour</button>
       <button class="btn" id="btn-rnd">&#8734; Random Drift</button>
       <button class="btn active" id="btn-spin">&#8635; Auto-Spin</button>
       <button class="btn active" id="btn-rays">Rays: Gradient</button>
       <button class="btn" id="btn-reset">Reset</button>
     </div>
+
     <div class="hint">Drag to orbit &middot; Scroll / pinch to zoom &middot; Right-drag to pan</div>
+
+    <!-- Secret Advanced Studio Panel (Unlocked via Triple-Click/Hold on Title, 'A' key, or ?lab=1) -->
+    <div class="adv-panel" id="adv-panel">
+      <div class="adv-banner">
+        <span>Studio Lab Controls</span>
+        <button class="btn" id="btn-copy-state" style="padding: 3px 9px; font-size: 10.5px;">Copy State</button>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="sel-palette">Color Mode</label>
+        <select id="sel-palette">
+          <option value="heatmap" selected>Height Heatmap (Neon)</option>
+          <option value="blue-orange">Electric Blue &rarr; Orange</option>
+          <option value="white">Classic White</option>
+        </select>
+      </div>
+
+      <div id="legend-wrap">
+        <div class="legend-bar" id="legend-bar"></div>
+        <div class="legend-labels"><span>Z = 1</span><span>Z = 5</span><span>Z = 10</span><span>Z = 20</span></div>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="rng-z">Z-Scale</label>
+        <input type="range" id="rng-z" min="20" max="240" step="5" value="115" />
+        <span class="ctrl-val" id="val-z">115</span>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="rng-xy">X-Y Spread</label>
+        <input type="range" id="rng-xy" min="0" max="100" step="1" value="100" />
+        <span class="ctrl-val" id="val-xy">100%</span>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="rng-dot">Dot Size</label>
+        <input type="range" id="rng-dot" min="1.0" max="5.0" step="0.2" value="2.4" />
+        <span class="ctrl-val" id="val-dot">2.4</span>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="rng-alpha">Ray Opacity</label>
+        <input type="range" id="rng-alpha" min="0.08" max="0.90" step="0.02" value="0.42" />
+        <span class="ctrl-val" id="val-alpha">42%</span>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="rng-spin">Spin Rate</label>
+        <input type="range" id="rng-spin" min="-2.0" max="3.0" step="0.1" value="1.0" />
+        <span class="ctrl-val" id="val-spin">1.0x</span>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="rng-pause">Auto-Pause</label>
+        <input type="range" id="rng-pause" min="0.0" max="5.0" step="0.1" value="1.5" />
+        <span class="ctrl-val" id="val-pause">1.5s</span>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="rng-zoom">Zoom</label>
+        <input type="range" id="rng-zoom" min="0.04" max="0.45" step="0.005" value="0.145" />
+        <span class="ctrl-val" id="val-zoom">0.15</span>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="rng-pitch">Pitch</label>
+        <input type="range" id="rng-pitch" min="-85" max="85" step="1" value="21" />
+        <span class="ctrl-val" id="val-pitch">21&deg;</span>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="rng-roll">Roll</label>
+        <input type="range" id="rng-roll" min="-180" max="180" step="1" value="0" />
+        <span class="ctrl-val" id="val-roll">0&deg;</span>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="rng-yaw">Yaw</label>
+        <input type="range" id="rng-yaw" min="-180" max="180" step="1" value="-54" />
+        <span class="ctrl-val" id="val-yaw">-54&deg;</span>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -151,9 +242,9 @@
 <script>
 const POINTS = [[450,-2250,1],[-750,-2150,1],[150,-1750,1],[-50,-750,1],[150,-750,1],[150,-650,1],[-1050,-550,1],[-550,-550,1],[50,-450,1],[-750,-350,1],[-350,-350,1],[-750,-250,1],[-250,-250,1],[50,-250,1],[-750,-150,1],[-550,-150,1],[-950,-50,1],[-250,-50,1],[450,-50,1],[-1950,50,1],[-350,50,1],[-150,50,1],[50,50,1],[150,50,1],[-1350,150,1],[-1150,150,1],[-950,150,1],[-550,150,1],[-250,150,1],[-150,150,1],[450,150,1],[-750,250,1],[-650,250,1],[-250,250,1],[-50,250,1],[350,250,1],[-850,350,1],[-750,350,1],[-550,350,1],[-150,350,1],[-650,450,1],[-350,450,1],[150,450,1],[350,450,1],[-250,550,1],[750,550,1],[850,550,1],[450,650,1],[650,650,1],[-450,750,1],[-350,750,1],[-250,750,1],[-1550,850,1],[-1450,850,1],[-1350,850,1],[-550,850,1],[250,850,1],[-2750,950,1],[-2350,950,1],[-2750,1050,1],[-1950,1150,1],[-1850,1250,1],[-150,1350,1],[50,1350,1],[-2950,1450,1],[-1750,1450,1],[-950,1550,1],[-850,1550,1],[-50,1550,1],[-1750,1650,1],[-450,1650,1],[250,1650,1],[-1850,1750,1],[-750,1750,1],[-350,1750,1],[-1950,1850,1],[-1050,1850,1],[-250,1850,1],[-150,1850,1],[-2450,1950,1],[-2350,1950,1],[-2250,1950,1],[-2050,1950,1],[-950,1950,1],[-2950,2050,1],[-2350,2050,1],[-1950,2050,1],[-1150,2050,1],[-450,2050,1],[-2650,2150,1],[-2550,2150,1],[-2050,2250,1],[-1250,2250,1],[-650,2350,1],[-450,2350,1],[-1650,2450,1],[-1550,2450,1],[-1450,2450,1],[-750,2450,1],[-50,2450,1],[-3050,2550,1],[-1150,2750,1],[-3150,2850,1],[-1250,2850,1],[-850,2850,1],[-1250,2950,1],[-650,2950,1],[-1150,3050,1],[-750,3050,1],[-850,3150,1],[-650,3150,1],[-1550,3250,1],[-1050,3250,1],[-850,3250,1],[-750,3250,1],[-1950,3350,1],[-1650,3350,1],[-750,3350,1],[-2150,3450,1],[-1350,3450,1],[-950,3550,1],[-650,3550,1],[-1350,3650,1],[-1250,3650,1],[-950,3650,1],[-1050,3950,1],[-2350,4650,1],[-1150,4750,1],[-1550,5150,1],[-2250,6450,1],[50,-1350,2],[-1350,-950,2],[-1050,-950,2],[50,-650,2],[-50,-450,2],[-450,-250,2],[-350,-150,2],[50,-150,2],[150,-50,2],[-650,150,2],[-350,150,2],[150,150,2],[250,150,2],[-550,250,2],[-150,250,2],[350,350,2],[-750,450,2],[-750,550,2],[250,550,2],[-350,650,2],[-50,750,2],[250,950,2],[-50,1150,2],[50,1150,2],[-2050,1650,2],[-1850,1650,2],[-350,1650,2],[-150,1650,2],[-750,1850,2],[-2750,2250,2],[-1150,2250,2],[-950,2250,2],[-2850,2350,2],[-550,2450,2],[-550,2650,2],[-750,2850,2],[-950,2950,2],[-750,2950,2],[-550,2950,2],[-1950,3450,2],[-1350,3550,2],[-1150,3650,2],[-1250,4850,2],[-1150,4850,2],[-150,-2250,3],[-1450,-950,3],[-150,-450,3],[-250,-350,3],[-150,-350,3],[-50,-150,3],[150,-150,3],[150,250,3],[-950,350,3],[-50,350,3],[50,350,3],[150,650,3],[50,850,3],[50,950,3],[150,950,3],[-2350,1050,3],[-2050,1250,3],[-1950,1250,3],[-1750,1250,3],[50,1250,3],[-150,1450,3],[-750,1650,3],[-250,1650,3],[-1950,1750,3],[-1950,1950,3],[-750,1950,3],[-350,1950,3],[-2050,2050,3],[-750,2050,3],[-750,2150,3],[-950,2550,3],[-1050,2650,3],[-750,2650,3],[-750,2750,3],[-650,2850,3],[-550,2850,3],[-1450,3050,3],[-550,3050,3],[-950,3250,3],[-1050,3650,3],[-2250,4550,3],[-350,-50,4],[50,-50,4],[-750,150,4],[50,150,4],[-250,450,4],[350,650,4],[-1650,1250,4],[-150,1250,4],[-1750,1350,4],[-650,2250,4],[-750,2550,4],[-450,2850,4],[-550,3150,4],[-1650,3250,4],[-150,-150,5],[-50,-50,5],[350,550,5],[-250,650,5],[50,750,5],[150,850,5],[-1850,1450,5],[-450,2450,5],[-1050,3450,5],[-50,150,6],[50,250,6],[-150,450,6],[-150,550,6],[-50,550,6],[50,550,6],[450,550,6],[-50,650,6],[150,750,6],[-50,1250,6],[-150,1550,6],[-850,2450,6],[-950,3350,6],[-950,3450,6],[-1150,3750,6],[-150,650,7],[-1950,1650,7],[50,450,8],[-850,150,9],[150,550,9],[50,650,9],[50,1050,9],[-1050,3550,9],[250,650,11],[-1950,1550,11],[-150,750,13],[-50,450,20]];
 
-const ANCHOR_DOT = [-33, 700, 1];
-const RAY_TARGET = [-33, 700, 1];
-const CENTER = [-33, 700, 1];
+const BASE_ANCHOR = [-33, 700, 1];
+const DEG2RAD = Math.PI / 180;
+const RAD2DEG = 180 / Math.PI;
 
 // Initial load & reset defaults
 const DEFAULTS = {
@@ -164,53 +255,56 @@ const DEFAULTS = {
   panX: 0,
   panY: 85,
   zScale: 115,
+  xyScale: 1.0,        // 1.0 = 100% true X,Y spread; 0.0 = collapsed onto (0,0)
   dotSize: 2.4,
   rayAlpha: 0.42,
+  spinRate: 1.0,       // Multiplier on base spin velocity
+  pauseSec: 1.5,       // Pause duration (0.0 to 5.0 seconds) during automated tours
   rayMode: 'gradient', // 'gradient' | 'solid' | 'none'
   colorMode: 'heatmap',// 'heatmap' | 'blue-orange' | 'white'
   autoSpin: true
 };
 
-// Predetermined choreography states
+// Curated Public Tour Sequence
 const SEQUENCE_LOOP = false;
 const SEQUENCE = [
   {
-    name: "1. Top-Down Constellation (No Rays)",
+    name: "1. Top-Down Constellation",
     yaw: 0.0, pitch: 1.48, roll: 0.0, zoom: 0.11, panX: 0, panY: 20,
-    zScale: 40, dotSize: 3.0, rayAlpha: 0.35, rayMode: 'none', colorMode: 'heatmap',
-    morphMs: 2400, holdMs: 1400
+    zScale: 40, xyScale: 1.0, dotSize: 3.0, rayAlpha: 0.35, rayMode: 'none', colorMode: 'heatmap',
+    morphMs: 2400
   },
   {
     name: "2. Swoop & Ignite Rays",
     yaw: -0.75, pitch: 0.42, roll: -0.14, zoom: 0.16, panX: 0, panY: 85,
-    zScale: 135, dotSize: 2.4, rayAlpha: 0.55, rayMode: 'gradient', colorMode: 'heatmap',
-    morphMs: 2600, holdMs: 1500
+    zScale: 135, xyScale: 1.0, dotSize: 2.4, rayAlpha: 0.55, rayMode: 'gradient', colorMode: 'heatmap',
+    morphMs: 2600
   },
   {
-    name: "3. Low-Horizon Spire Surge (Blue-Orange)",
+    name: "3. Low-Horizon Spire Surge",
     yaw: 0.85, pitch: 0.10, roll: 0.12, zoom: 0.21, panX: 0, panY: 130,
-    zScale: 215, dotSize: 2.2, rayAlpha: 0.48, rayMode: 'solid', colorMode: 'blue-orange',
-    morphMs: 2800, holdMs: 1600
+    zScale: 215, xyScale: 1.0, dotSize: 2.2, rayAlpha: 0.48, rayMode: 'solid', colorMode: 'blue-orange',
+    morphMs: 2800
   },
   {
     name: "4. Stark White Void Orbit",
     yaw: 2.35, pitch: 0.32, roll: -0.08, zoom: 0.17, panX: 0, panY: 85,
-    zScale: 120, dotSize: 2.0, rayAlpha: 0.38, rayMode: 'solid', colorMode: 'white',
-    morphMs: 2500, holdMs: 1500
+    zScale: 120, xyScale: 1.0, dotSize: 2.0, rayAlpha: 0.38, rayMode: 'solid', colorMode: 'white',
+    morphMs: 2500
   },
   {
     name: "5. Close-In River North Core",
     yaw: 3.90, pitch: 0.55, roll: 0.0, zoom: 0.29, panX: 0, panY: 95,
-    zScale: 150, dotSize: 2.8, rayAlpha: 0.62, rayMode: 'gradient', colorMode: 'heatmap',
-    morphMs: 2600, holdMs: 1500
+    zScale: 150, xyScale: 1.0, dotSize: 2.8, rayAlpha: 0.62, rayMode: 'gradient', colorMode: 'heatmap',
+    morphMs: 2600
   },
   {
     name: "6. Return Home",
     yaw: DEFAULTS.yaw, pitch: DEFAULTS.pitch, roll: DEFAULTS.roll, zoom: DEFAULTS.zoom,
-    panX: DEFAULTS.panX, panY: DEFAULTS.panY, zScale: DEFAULTS.zScale,
+    panX: DEFAULTS.panX, panY: DEFAULTS.panY, zScale: DEFAULTS.zScale, xyScale: DEFAULTS.xyScale,
     dotSize: DEFAULTS.dotSize, rayAlpha: DEFAULTS.rayAlpha,
     rayMode: DEFAULTS.rayMode, colorMode: DEFAULTS.colorMode,
-    morphMs: 2400, holdMs: 800
+    morphMs: 2400
   }
 ];
 
@@ -237,20 +331,29 @@ let panX = DEFAULTS.panX;
 let panY = DEFAULTS.panY;
 
 let zScale = DEFAULTS.zScale;
+let xyScale = DEFAULTS.xyScale;
 let baseDotRadius = DEFAULTS.dotSize;
 let baseRayAlpha = DEFAULTS.rayAlpha;
+let spinRate = DEFAULTS.spinRate;
+let pauseSec = DEFAULTS.pauseSec;
 let autoSpin = DEFAULTS.autoSpin;
 let rayMode = DEFAULTS.rayMode;
 let colorMode = DEFAULTS.colorMode;
 
-// Sequence & Random Drift player state
-// playMode: 'off' | 'sequence' | 'random'
+// Automation state: 'off' | 'sequence' | 'random'
 let playMode = 'off';
 let seqIdx = 0;
-let seqPhase = 'morph'; // 'morph' | 'hold'
+let seqPhase = 'morph';
 let seqPhaseStart = 0;
 let seqFrom = null;
 let activeTarget = null;
+
+function wrapDegrees(rad) {
+  let deg = Math.round(rad * RAD2DEG) % 360;
+  if (deg > 180) deg -= 360;
+  if (deg < -180) deg += 360;
+  return deg;
+}
 
 function randBetween(min, max) {
   return min + Math.random() * (max - min);
@@ -267,19 +370,17 @@ function pickWeighted(items, weights) {
 }
 
 function generateRandomState() {
-  // Rotate yaw cleanly by 70 to 180 degrees in a random direction so each morph orbits smoothly
   const yawDir = Math.random() < 0.5 ? -1 : 1;
   const yawDelta = yawDir * randBetween(1.2, 3.15);
   const newPitch = randBetween(0.08, 1.38);
-  const newRoll = (Math.random() < 0.65) ? randBetween(-0.22, 0.22) : 0.0;
+  const newRoll = (Math.random() < 0.65) ? randBetween(-0.24, 0.24) : 0.0;
   const newZoom = randBetween(0.10, 0.27);
   const newZScale = Math.round(randBetween(35, 220) / 5) * 5;
+  const newXyScale = (Math.random() < 0.72) ? 1.0 : Math.round(randBetween(0.25, 0.95) * 100) / 100;
   const newDotSize = Math.round(randBetween(1.6, 3.6) * 5) / 5;
   const newRayAlpha = Math.round(randBetween(0.24, 0.72) * 50) / 50;
   const newRayMode = pickWeighted(['gradient', 'solid', 'none'], [0.55, 0.30, 0.15]);
   const newColorMode = pickWeighted(['heatmap', 'blue-orange', 'white'], [0.55, 0.28, 0.17]);
-
-  // Adjust vertical pan slightly with pitch & zScale so tall spikes stay nicely centered
   const newPanY = Math.round(35 + (1 - newPitch / 1.48) * 65 + (newZScale / 240) * 35);
 
   return {
@@ -290,19 +391,19 @@ function generateRandomState() {
     panX: 0,
     panY: newPanY,
     zScale: newZScale,
+    xyScale: newXyScale,
     dotSize: newDotSize,
     rayAlpha: newRayAlpha,
     rayMode: newRayMode,
     colorMode: newColorMode,
-    morphMs: Math.round(randBetween(2200, 3200)),
-    holdMs: Math.round(randBetween(1200, 2000))
+    morphMs: Math.round(randBetween(2200, 3200))
   };
 }
 
 function captureCurrentState() {
   return {
     yaw, pitch, roll, zoom, panX, panY,
-    zScale, dotSize: baseDotRadius, rayAlpha: baseRayAlpha,
+    zScale, xyScale, dotSize: baseDotRadius, rayAlpha: baseRayAlpha,
     rayMode, colorMode
   };
 }
@@ -318,10 +419,37 @@ function lerpNum(a, b, t) {
 function syncHudControls() {
   document.getElementById('rng-z').value = Math.round(zScale);
   document.getElementById('val-z').textContent = Math.round(zScale);
+
+  const xyPct = Math.round(xyScale * 100);
+  document.getElementById('rng-xy').value = xyPct;
+  document.getElementById('val-xy').textContent = xyPct + '%';
+
   document.getElementById('rng-dot').value = baseDotRadius.toFixed(1);
   document.getElementById('val-dot').textContent = baseDotRadius.toFixed(1);
+
   document.getElementById('rng-alpha').value = baseRayAlpha.toFixed(2);
   document.getElementById('val-alpha').textContent = Math.round(baseRayAlpha * 100) + '%';
+
+  document.getElementById('rng-spin').value = spinRate.toFixed(1);
+  document.getElementById('val-spin').textContent = spinRate.toFixed(1) + 'x';
+
+  document.getElementById('rng-pause').value = pauseSec.toFixed(1);
+  document.getElementById('val-pause').textContent = pauseSec.toFixed(1) + 's';
+
+  document.getElementById('rng-zoom').value = zoom.toFixed(3);
+  document.getElementById('val-zoom').textContent = zoom.toFixed(2);
+
+  const pitchDeg = Math.round(pitch * RAD2DEG);
+  document.getElementById('rng-pitch').value = pitchDeg;
+  document.getElementById('val-pitch').innerHTML = pitchDeg + '&deg;';
+
+  const rollDeg = wrapDegrees(roll);
+  document.getElementById('rng-roll').value = rollDeg;
+  document.getElementById('val-roll').innerHTML = rollDeg + '&deg;';
+
+  const yawDeg = wrapDegrees(yaw);
+  document.getElementById('rng-yaw').value = yawDeg;
+  document.getElementById('val-yaw').innerHTML = yawDeg + '&deg;';
 
   if (selPalette.value !== colorMode) {
     selPalette.value = colorMode;
@@ -346,7 +474,7 @@ function stopAutomation() {
   playMode = 'off';
   activeTarget = null;
   btnSeq.classList.remove('seq-running');
-  btnSeq.innerHTML = '&#9654; Play Sequence';
+  btnSeq.innerHTML = '&#9654; Play Tour';
   btnRnd.classList.remove('rnd-running');
   btnRnd.innerHTML = '&#8734; Random Drift';
 }
@@ -394,6 +522,7 @@ function updateAutomation(now) {
     panX = lerpNum(seqFrom.panX, activeTarget.panX, e);
     panY = lerpNum(seqFrom.panY, activeTarget.panY, e);
     zScale = lerpNum(seqFrom.zScale, activeTarget.zScale, e);
+    xyScale = lerpNum(seqFrom.xyScale !== undefined ? seqFrom.xyScale : 1, activeTarget.xyScale !== undefined ? activeTarget.xyScale : 1, e);
     baseDotRadius = lerpNum(seqFrom.dotSize, activeTarget.dotSize, e);
     baseRayAlpha = lerpNum(seqFrom.rayAlpha, activeTarget.rayAlpha, e);
 
@@ -408,7 +537,7 @@ function updateAutomation(now) {
       seqPhaseStart = now;
     }
   } else if (seqPhase === 'hold') {
-    const hold = Math.max(0, activeTarget.holdMs || 1400);
+    const hold = Math.max(0, pauseSec * 1000);
     if (now - seqPhaseStart >= hold) {
       if (playMode === 'sequence') {
         seqIdx++;
@@ -476,10 +605,10 @@ function getHeightRgb(z) {
   return sampleStops(HEATMAP_STOPS, t);
 }
 
-function project(wx, wy, wz) {
-  const dx = wx - CENTER[0];
-  const dy = wy - CENTER[1];
-  const dz = wz - CENTER[2] * zScale;
+function project(wx, wy, wz, pivotX, pivotY, pivotZ) {
+  const dx = wx - pivotX;
+  const dy = wy - pivotY;
+  const dz = wz - pivotZ;
 
   // 1. Yaw (around vertical Z)
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -515,22 +644,34 @@ function render(now) {
   ctx.fillStyle = '#0b0e14';
   ctx.fillRect(0, 0, width, height);
 
-  if (autoSpin && playMode === 'off') yaw += 0.0028;
+  if (autoSpin && playMode === 'off' && spinRate !== 0) {
+    yaw += 0.0028 * spinRate;
+    const yawDeg = wrapDegrees(yaw);
+    document.getElementById('rng-yaw').value = yawDeg;
+    document.getElementById('val-yaw').innerHTML = yawDeg + '&deg;';
+  }
 
-  const targetProj = project(RAY_TARGET[0], RAY_TARGET[1], RAY_TARGET[2] * zScale);
-  const anchorProj = project(ANCHOR_DOT[0], ANCHOR_DOT[1], ANCHOR_DOT[2] * zScale);
+  // Scale anchor (X, Y) pro-rata with xyScale so the pivot & rays stay geometrically locked
+  const ax = BASE_ANCHOR[0] * xyScale;
+  const ay = BASE_ANCHOR[1] * xyScale;
+  const az = BASE_ANCHOR[2] * zScale;
+
+  const anchorProj = project(ax, ay, az, ax, ay, az);
 
   const projected = [];
   for (let i = 0; i < POINTS.length; i++) {
     const pt = POINTS[i];
-    const p = project(pt[0], pt[1], pt[2] * zScale);
+    const px = pt[0] * xyScale;
+    const py = pt[1] * xyScale;
+    const pz = pt[2] * zScale;
+    const p = project(px, py, pz, ax, ay, az);
     if (p) {
       projected.push({ x: p.x, y: p.y, scale: p.scale, depth: p.depth, z: pt[2] });
     }
   }
   projected.sort((a, b) => b.depth - a.depth);
 
-  if (targetProj && rayMode !== 'none') {
+  if (anchorProj && rayMode !== 'none') {
     ctx.lineCap = 'round';
     for (let i = 0; i < projected.length; i++) {
       const p = projected[i];
@@ -540,7 +681,7 @@ function render(now) {
       ctx.lineWidth = (0.55 + 0.55 * (p.z / 20)) * Math.max(0.65, p.scale);
 
       if (rayMode === 'gradient' && colorMode !== 'white') {
-        const grad = ctx.createLinearGradient(targetProj.x, targetProj.y, p.x, p.y);
+        const grad = ctx.createLinearGradient(anchorProj.x, anchorProj.y, p.x, p.y);
         grad.addColorStop(0, 'rgba(56, 189, 248, ' + (alpha * 0.45).toFixed(3) + ')');
         grad.addColorStop(1, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha.toFixed(3) + ')');
         ctx.strokeStyle = grad;
@@ -549,7 +690,7 @@ function render(now) {
       }
 
       ctx.beginPath();
-      ctx.moveTo(targetProj.x, targetProj.y);
+      ctx.moveTo(anchorProj.x, anchorProj.y);
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
     }
@@ -581,6 +722,7 @@ function render(now) {
   requestAnimationFrame(render);
 }
 
+// Pointer / Touch Orbit, Pan & Zoom
 let isDragging = false;
 let dragMode = 'orbit';
 let lastX = 0, lastY = 0;
@@ -608,7 +750,8 @@ window.addEventListener('pointermove', e => {
     panY += dy;
   } else {
     yaw += dx * 0.0065;
-    pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * 0.0065));
+    pitch = Math.max(-85 * DEG2RAD, Math.min(85 * DEG2RAD, pitch + dy * 0.0065));
+    syncHudControls();
   }
 });
 
@@ -618,7 +761,8 @@ canvas.addEventListener('wheel', e => {
   e.preventDefault();
   if (playMode !== 'off') stopAutomation();
   const factor = e.deltaY < 0 ? 1.09 : 0.91;
-  zoom = Math.max(0.03, Math.min(1.4, zoom * factor));
+  zoom = Math.max(0.04, Math.min(0.45, zoom * factor));
+  syncHudControls();
 }, { passive: false });
 
 canvas.addEventListener('touchstart', e => {
@@ -638,18 +782,107 @@ canvas.addEventListener('touchmove', e => {
       e.touches[0].clientX - e.touches[1].clientX,
       e.touches[0].clientY - e.touches[1].clientY
     );
-    if (lastPinchDist > 0) zoom = Math.max(0.03, Math.min(1.4, zoom * (dist / lastPinchDist)));
+    if (lastPinchDist > 0) {
+      zoom = Math.max(0.04, Math.min(0.45, zoom * (dist / lastPinchDist)));
+      syncHudControls();
+    }
     lastPinchDist = dist;
   }
 }, { passive: true });
 
+// HUD Collapse & Secret Studio Lab Unlock
 const hud = document.getElementById('hud');
 const hudChev = document.getElementById('hud-chev');
-document.getElementById('hud-toggle').addEventListener('click', () => {
+const hudTitle = document.getElementById('hud-title');
+
+document.getElementById('hud-chev').addEventListener('click', () => {
   const collapsed = hud.classList.toggle('collapsed');
   hudChev.innerHTML = collapsed ? '&#9656;' : '&#9662;';
 });
 
+function toggleLabPanel(forceOpen) {
+  hud.classList.remove('collapsed');
+  hudChev.innerHTML = '&#9662;';
+  if (typeof forceOpen === 'boolean') {
+    hud.classList.toggle('lab-open', forceOpen);
+  } else {
+    hud.classList.toggle('lab-open');
+  }
+}
+
+// 1) Triple-click on HUD Title
+let titleClicks = 0;
+let titleClickTimer = null;
+hudTitle.addEventListener('click', () => {
+  titleClicks++;
+  clearTimeout(titleClickTimer);
+  if (titleClicks >= 3) {
+    titleClicks = 0;
+    toggleLabPanel();
+  } else {
+    titleClickTimer = setTimeout(() => { titleClicks = 0; }, 550);
+  }
+});
+
+// 2) Press & hold for 1.5 seconds on HUD Title (great for iPhone/iPad)
+let holdTimer = null;
+hudTitle.addEventListener('pointerdown', () => {
+  holdTimer = setTimeout(() => {
+    toggleLabPanel();
+  }, 1500);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(evt => {
+  hudTitle.addEventListener(evt, () => clearTimeout(holdTimer));
+});
+
+// 3) Keyboard shortcut 'A'
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'a' || e.key === 'A') {
+    toggleLabPanel();
+  }
+});
+
+// 4) Optional URL parameter (?lab=1)
+if (new URLSearchParams(window.location.search).get('lab') === '1') {
+  toggleLabPanel(true);
+}
+
+// Copy Current State to Clipboard
+const btnCopy = document.getElementById('btn-copy-state');
+btnCopy.addEventListener('click', () => {
+  const snippet = JSON.stringify({
+    name: "Custom View",
+    yaw: Number(yaw.toFixed(3)),
+    pitch: Number(pitch.toFixed(3)),
+    roll: Number(roll.toFixed(3)),
+    zoom: Number(zoom.toFixed(3)),
+    panX: Math.round(panX),
+    panY: Math.round(panY),
+    zScale: Math.round(zScale),
+    xyScale: Number(xyScale.toFixed(2)),
+    dotSize: Number(baseDotRadius.toFixed(1)),
+    rayAlpha: Number(baseRayAlpha.toFixed(2)),
+    rayMode: rayMode,
+    colorMode: colorMode,
+    morphMs: 2500
+  }, null, 2);
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(snippet).then(() => {
+      btnCopy.textContent = 'Copied!';
+      btnCopy.classList.add('copy-ok');
+      setTimeout(() => {
+        btnCopy.textContent = 'Copy State';
+        btnCopy.classList.remove('copy-ok');
+      }, 1600);
+    });
+  } else {
+    prompt('Copy this state object:', snippet);
+  }
+});
+
+// Palette & Legend
 const legendWrap = document.getElementById('legend-wrap');
 const legendBar = document.getElementById('legend-bar');
 const selPalette = document.getElementById('sel-palette');
@@ -672,10 +905,18 @@ selPalette.addEventListener('change', e => {
   updateLegendForColorMode(colorMode);
 });
 
+// Studio Sliders
 document.getElementById('rng-z').addEventListener('input', e => {
   if (playMode !== 'off') stopAutomation();
   zScale = parseFloat(e.target.value);
   document.getElementById('val-z').textContent = zScale;
+});
+
+document.getElementById('rng-xy').addEventListener('input', e => {
+  if (playMode !== 'off') stopAutomation();
+  const pct = parseFloat(e.target.value);
+  xyScale = pct / 100;
+  document.getElementById('val-xy').textContent = Math.round(pct) + '%';
 });
 
 document.getElementById('rng-dot').addEventListener('input', e => {
@@ -690,6 +931,44 @@ document.getElementById('rng-alpha').addEventListener('input', e => {
   document.getElementById('val-alpha').textContent = Math.round(baseRayAlpha * 100) + '%';
 });
 
+document.getElementById('rng-spin').addEventListener('input', e => {
+  spinRate = parseFloat(e.target.value);
+  document.getElementById('val-spin').textContent = spinRate.toFixed(1) + 'x';
+});
+
+document.getElementById('rng-pause').addEventListener('input', e => {
+  pauseSec = parseFloat(e.target.value);
+  document.getElementById('val-pause').textContent = pauseSec.toFixed(1) + 's';
+});
+
+document.getElementById('rng-zoom').addEventListener('input', e => {
+  if (playMode !== 'off') stopAutomation();
+  zoom = parseFloat(e.target.value);
+  document.getElementById('val-zoom').textContent = zoom.toFixed(2);
+});
+
+document.getElementById('rng-pitch').addEventListener('input', e => {
+  if (playMode !== 'off') stopAutomation();
+  const deg = parseFloat(e.target.value);
+  pitch = deg * DEG2RAD;
+  document.getElementById('val-pitch').innerHTML = Math.round(deg) + '&deg;';
+});
+
+document.getElementById('rng-roll').addEventListener('input', e => {
+  if (playMode !== 'off') stopAutomation();
+  const deg = parseFloat(e.target.value);
+  roll = deg * DEG2RAD;
+  document.getElementById('val-roll').innerHTML = Math.round(deg) + '&deg;';
+});
+
+document.getElementById('rng-yaw').addEventListener('input', e => {
+  if (playMode !== 'off') stopAutomation();
+  const deg = parseFloat(e.target.value);
+  yaw = deg * DEG2RAD;
+  document.getElementById('val-yaw').innerHTML = Math.round(deg) + '&deg;';
+});
+
+// Public Action Buttons
 const btnSeq = document.getElementById('btn-seq');
 btnSeq.addEventListener('click', () => {
   if (playMode === 'sequence') {
@@ -742,8 +1021,11 @@ function applyDefaults() {
   panX = DEFAULTS.panX;
   panY = DEFAULTS.panY;
   zScale = DEFAULTS.zScale;
+  xyScale = DEFAULTS.xyScale;
   baseDotRadius = DEFAULTS.dotSize;
   baseRayAlpha = DEFAULTS.rayAlpha;
+  spinRate = DEFAULTS.spinRate;
+  pauseSec = DEFAULTS.pauseSec;
   rayMode = DEFAULTS.rayMode;
   colorMode = DEFAULTS.colorMode;
   autoSpin = DEFAULTS.autoSpin;
@@ -753,7 +1035,7 @@ function applyDefaults() {
 
 document.getElementById('btn-reset').addEventListener('click', applyDefaults);
 
-if (window.innerWidth <= 640) {
+if (window.innerWidth <= 640 && new URLSearchParams(window.location.search).get('lab') !== '1') {
   hud.classList.add('collapsed');
   hudChev.innerHTML = '&#9656;';
 }
