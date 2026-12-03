@@ -26,7 +26,7 @@
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 12px; padding: 10px 14px;
-    max-width: 345px;
+    max-width: 355px;
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.72);
   }
   .hud-header {
@@ -80,12 +80,20 @@
   .btn {
     background: #161b22; border: 1px solid #30363d; color: #e6edf3;
     border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 600;
-    cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease;
+    cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
   }
   .btn:hover { border-color: #00f0ff; color: #00f0ff; }
   .btn.active {
     background: rgba(0, 240, 255, 0.14);
     border-color: #00f0ff; color: #00f0ff;
+  }
+  .btn.seq-running {
+    background: rgba(255, 107, 0, 0.18);
+    border-color: #ff6b00; color: #ff6b00;
+  }
+  .btn.rnd-running {
+    background: rgba(217, 70, 239, 0.18);
+    border-color: #d946ef; color: #f0abfc;
   }
   .hint {
     font-size: 11px; color: #8b949e; line-height: 1.4;
@@ -128,6 +136,8 @@
       <span class="ctrl-val" id="val-alpha">42%</span>
     </div>
     <div class="btn-row">
+      <button class="btn" id="btn-seq">&#9654; Play Sequence</button>
+      <button class="btn" id="btn-rnd">&#8734; Random Drift</button>
       <button class="btn active" id="btn-spin">&#8635; Auto-Spin</button>
       <button class="btn active" id="btn-rays">Rays: Gradient</button>
       <button class="btn" id="btn-reset">Reset</button>
@@ -145,10 +155,11 @@ const ANCHOR_DOT = [-33, 700, 1];
 const RAY_TARGET = [-33, 700, 1];
 const CENTER = [-33, 700, 1];
 
-// Customize initial load & reset defaults here
+// Initial load & reset defaults
 const DEFAULTS = {
   yaw: -0.95,
   pitch: 0.36,
+  roll: 0.0,
   zoom: 0.145,
   panX: 0,
   panY: 85,
@@ -159,6 +170,49 @@ const DEFAULTS = {
   colorMode: 'heatmap',// 'heatmap' | 'blue-orange' | 'white'
   autoSpin: true
 };
+
+// Predetermined choreography states
+const SEQUENCE_LOOP = false;
+const SEQUENCE = [
+  {
+    name: "1. Top-Down Constellation (No Rays)",
+    yaw: 0.0, pitch: 1.48, roll: 0.0, zoom: 0.11, panX: 0, panY: 20,
+    zScale: 40, dotSize: 3.0, rayAlpha: 0.35, rayMode: 'none', colorMode: 'heatmap',
+    morphMs: 2400, holdMs: 1400
+  },
+  {
+    name: "2. Swoop & Ignite Rays",
+    yaw: -0.75, pitch: 0.42, roll: -0.14, zoom: 0.16, panX: 0, panY: 85,
+    zScale: 135, dotSize: 2.4, rayAlpha: 0.55, rayMode: 'gradient', colorMode: 'heatmap',
+    morphMs: 2600, holdMs: 1500
+  },
+  {
+    name: "3. Low-Horizon Spire Surge (Blue-Orange)",
+    yaw: 0.85, pitch: 0.10, roll: 0.12, zoom: 0.21, panX: 0, panY: 130,
+    zScale: 215, dotSize: 2.2, rayAlpha: 0.48, rayMode: 'solid', colorMode: 'blue-orange',
+    morphMs: 2800, holdMs: 1600
+  },
+  {
+    name: "4. Stark White Void Orbit",
+    yaw: 2.35, pitch: 0.32, roll: -0.08, zoom: 0.17, panX: 0, panY: 85,
+    zScale: 120, dotSize: 2.0, rayAlpha: 0.38, rayMode: 'solid', colorMode: 'white',
+    morphMs: 2500, holdMs: 1500
+  },
+  {
+    name: "5. Close-In River North Core",
+    yaw: 3.90, pitch: 0.55, roll: 0.0, zoom: 0.29, panX: 0, panY: 95,
+    zScale: 150, dotSize: 2.8, rayAlpha: 0.62, rayMode: 'gradient', colorMode: 'heatmap',
+    morphMs: 2600, holdMs: 1500
+  },
+  {
+    name: "6. Return Home",
+    yaw: DEFAULTS.yaw, pitch: DEFAULTS.pitch, roll: DEFAULTS.roll, zoom: DEFAULTS.zoom,
+    panX: DEFAULTS.panX, panY: DEFAULTS.panY, zScale: DEFAULTS.zScale,
+    dotSize: DEFAULTS.dotSize, rayAlpha: DEFAULTS.rayAlpha,
+    rayMode: DEFAULTS.rayMode, colorMode: DEFAULTS.colorMode,
+    morphMs: 2400, holdMs: 800
+  }
+];
 
 const canvas = document.getElementById('scene');
 const ctx = canvas.getContext('2d');
@@ -177,6 +231,7 @@ resize();
 
 let yaw = DEFAULTS.yaw;
 let pitch = DEFAULTS.pitch;
+let roll = DEFAULTS.roll;
 let zoom = DEFAULTS.zoom;
 let panX = DEFAULTS.panX;
 let panY = DEFAULTS.panY;
@@ -187,6 +242,198 @@ let baseRayAlpha = DEFAULTS.rayAlpha;
 let autoSpin = DEFAULTS.autoSpin;
 let rayMode = DEFAULTS.rayMode;
 let colorMode = DEFAULTS.colorMode;
+
+// Sequence & Random Drift player state
+// playMode: 'off' | 'sequence' | 'random'
+let playMode = 'off';
+let seqIdx = 0;
+let seqPhase = 'morph'; // 'morph' | 'hold'
+let seqPhaseStart = 0;
+let seqFrom = null;
+let activeTarget = null;
+
+function randBetween(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function pickWeighted(items, weights) {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++) {
+    if (r < weights[i]) return items[i];
+    r -= weights[i];
+  }
+  return items[items.length - 1];
+}
+
+function generateRandomState() {
+  // Rotate yaw cleanly by 70 to 180 degrees in a random direction so each morph orbits smoothly
+  const yawDir = Math.random() < 0.5 ? -1 : 1;
+  const yawDelta = yawDir * randBetween(1.2, 3.15);
+  const newPitch = randBetween(0.08, 1.38);
+  const newRoll = (Math.random() < 0.65) ? randBetween(-0.22, 0.22) : 0.0;
+  const newZoom = randBetween(0.10, 0.27);
+  const newZScale = Math.round(randBetween(35, 220) / 5) * 5;
+  const newDotSize = Math.round(randBetween(1.6, 3.6) * 5) / 5;
+  const newRayAlpha = Math.round(randBetween(0.24, 0.72) * 50) / 50;
+  const newRayMode = pickWeighted(['gradient', 'solid', 'none'], [0.55, 0.30, 0.15]);
+  const newColorMode = pickWeighted(['heatmap', 'blue-orange', 'white'], [0.55, 0.28, 0.17]);
+
+  // Adjust vertical pan slightly with pitch & zScale so tall spikes stay nicely centered
+  const newPanY = Math.round(35 + (1 - newPitch / 1.48) * 65 + (newZScale / 240) * 35);
+
+  return {
+    yaw: yaw + yawDelta,
+    pitch: newPitch,
+    roll: newRoll,
+    zoom: newZoom,
+    panX: 0,
+    panY: newPanY,
+    zScale: newZScale,
+    dotSize: newDotSize,
+    rayAlpha: newRayAlpha,
+    rayMode: newRayMode,
+    colorMode: newColorMode,
+    morphMs: Math.round(randBetween(2200, 3200)),
+    holdMs: Math.round(randBetween(1200, 2000))
+  };
+}
+
+function captureCurrentState() {
+  return {
+    yaw, pitch, roll, zoom, panX, panY,
+    zScale, dotSize: baseDotRadius, rayAlpha: baseRayAlpha,
+    rayMode, colorMode
+  };
+}
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function lerpNum(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function syncHudControls() {
+  document.getElementById('rng-z').value = Math.round(zScale);
+  document.getElementById('val-z').textContent = Math.round(zScale);
+  document.getElementById('rng-dot').value = baseDotRadius.toFixed(1);
+  document.getElementById('val-dot').textContent = baseDotRadius.toFixed(1);
+  document.getElementById('rng-alpha').value = baseRayAlpha.toFixed(2);
+  document.getElementById('val-alpha').textContent = Math.round(baseRayAlpha * 100) + '%';
+
+  if (selPalette.value !== colorMode) {
+    selPalette.value = colorMode;
+    updateLegendForColorMode(colorMode);
+  }
+
+  if (rayMode === 'gradient') {
+    btnRays.textContent = 'Rays: Gradient';
+    btnRays.classList.add('active');
+  } else if (rayMode === 'solid') {
+    btnRays.textContent = 'Rays: Solid';
+    btnRays.classList.add('active');
+  } else {
+    btnRays.textContent = 'No Rays';
+    btnRays.classList.remove('active');
+  }
+
+  btnSpin.classList.toggle('active', autoSpin);
+}
+
+function stopAutomation() {
+  playMode = 'off';
+  activeTarget = null;
+  btnSeq.classList.remove('seq-running');
+  btnSeq.innerHTML = '&#9654; Play Sequence';
+  btnRnd.classList.remove('rnd-running');
+  btnRnd.innerHTML = '&#8734; Random Drift';
+}
+
+function startSequence() {
+  if (!SEQUENCE.length) return;
+  stopAutomation();
+  autoSpin = false;
+  playMode = 'sequence';
+  seqIdx = 0;
+  seqPhase = 'morph';
+  seqPhaseStart = performance.now();
+  seqFrom = captureCurrentState();
+  activeTarget = SEQUENCE[0];
+  btnSpin.classList.remove('active');
+  btnSeq.classList.add('seq-running');
+  btnSeq.innerHTML = '&#9632; Stop (1/' + SEQUENCE.length + ')';
+}
+
+function startRandomDrift() {
+  stopAutomation();
+  autoSpin = false;
+  playMode = 'random';
+  seqPhase = 'morph';
+  seqPhaseStart = performance.now();
+  seqFrom = captureCurrentState();
+  activeTarget = generateRandomState();
+  btnSpin.classList.remove('active');
+  btnRnd.classList.add('rnd-running');
+  btnRnd.innerHTML = '&#9632; Stop Random';
+}
+
+function updateAutomation(now) {
+  if (playMode === 'off' || !activeTarget) return;
+
+  if (seqPhase === 'morph') {
+    const dur = Math.max(1, activeTarget.morphMs || 2400);
+    const rawT = Math.min(1, (now - seqPhaseStart) / dur);
+    const e = easeInOutCubic(rawT);
+
+    yaw = lerpNum(seqFrom.yaw, activeTarget.yaw, e);
+    pitch = lerpNum(seqFrom.pitch, activeTarget.pitch, e);
+    roll = lerpNum(seqFrom.roll || 0, activeTarget.roll || 0, e);
+    zoom = lerpNum(seqFrom.zoom, activeTarget.zoom, e);
+    panX = lerpNum(seqFrom.panX, activeTarget.panX, e);
+    panY = lerpNum(seqFrom.panY, activeTarget.panY, e);
+    zScale = lerpNum(seqFrom.zScale, activeTarget.zScale, e);
+    baseDotRadius = lerpNum(seqFrom.dotSize, activeTarget.dotSize, e);
+    baseRayAlpha = lerpNum(seqFrom.rayAlpha, activeTarget.rayAlpha, e);
+
+    if (rawT >= 0.5) {
+      rayMode = activeTarget.rayMode;
+      colorMode = activeTarget.colorMode;
+    }
+    syncHudControls();
+
+    if (rawT >= 1) {
+      seqPhase = 'hold';
+      seqPhaseStart = now;
+    }
+  } else if (seqPhase === 'hold') {
+    const hold = Math.max(0, activeTarget.holdMs || 1400);
+    if (now - seqPhaseStart >= hold) {
+      if (playMode === 'sequence') {
+        seqIdx++;
+        if (seqIdx >= SEQUENCE.length) {
+          if (SEQUENCE_LOOP) {
+            seqIdx = 0;
+          } else {
+            stopAutomation();
+            return;
+          }
+        }
+        seqPhase = 'morph';
+        seqPhaseStart = now;
+        seqFrom = captureCurrentState();
+        activeTarget = SEQUENCE[seqIdx];
+        btnSeq.innerHTML = '&#9632; Stop (' + (seqIdx + 1) + '/' + SEQUENCE.length + ')';
+      } else if (playMode === 'random') {
+        seqPhase = 'morph';
+        seqPhaseStart = now;
+        seqFrom = captureCurrentState();
+        activeTarget = generateRandomState();
+      }
+    }
+  }
+}
 
 function lerpRgb(c1, c2, t) {
   return [
@@ -234,13 +481,20 @@ function project(wx, wy, wz) {
   const dy = wy - CENTER[1];
   const dz = wz - CENTER[2] * zScale;
 
+  // 1. Yaw (around vertical Z)
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const rx = dx * cy - dy * sy;
   const ry = dx * sy + dy * cy;
 
+  // 2. Pitch (camera elevation tilt)
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   const fy = ry * cp - dz * sp;
   const fz = ry * sp + dz * cp;
+
+  // 3. Roll (camera bank around viewing axis)
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  const bx = rx * cr - fz * sr;
+  const bz = rx * sr + fz * cr;
 
   const fovDist = 6800;
   const depth = fovDist + fy;
@@ -248,18 +502,20 @@ function project(wx, wy, wz) {
   const persp = fovDist / depth;
 
   return {
-    x: width * 0.5 + panX + rx * zoom * persp,
-    y: height * 0.54 + panY - fz * zoom * persp,
+    x: width * 0.5 + panX + bx * zoom * persp,
+    y: height * 0.54 + panY - bz * zoom * persp,
     scale: persp,
     depth: depth
   };
 }
 
-function render() {
+function render(now) {
+  updateAutomation(now || performance.now());
+
   ctx.fillStyle = '#0b0e14';
   ctx.fillRect(0, 0, width, height);
 
-  if (autoSpin) yaw += 0.0028;
+  if (autoSpin && playMode === 'off') yaw += 0.0028;
 
   const targetProj = project(RAY_TARGET[0], RAY_TARGET[1], RAY_TARGET[2] * zScale);
   const anchorProj = project(ANCHOR_DOT[0], ANCHOR_DOT[1], ANCHOR_DOT[2] * zScale);
@@ -337,7 +593,8 @@ canvas.addEventListener('pointerdown', e => {
   lastX = e.clientX;
   lastY = e.clientY;
   autoSpin = false;
-  document.getElementById('btn-spin').classList.remove('active');
+  btnSpin.classList.remove('active');
+  if (playMode !== 'off') stopAutomation();
 });
 
 window.addEventListener('pointermove', e => {
@@ -359,6 +616,7 @@ window.addEventListener('pointerup', () => { isDragging = false; });
 
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
+  if (playMode !== 'off') stopAutomation();
   const factor = e.deltaY < 0 ? 1.09 : 0.91;
   zoom = Math.max(0.03, Math.min(1.4, zoom * factor));
 }, { passive: false });
@@ -366,6 +624,7 @@ canvas.addEventListener('wheel', e => {
 canvas.addEventListener('touchstart', e => {
   if (e.touches.length === 2) {
     isDragging = false;
+    if (playMode !== 'off') stopAutomation();
     lastPinchDist = Math.hypot(
       e.touches[0].clientX - e.touches[1].clientX,
       e.touches[0].clientY - e.touches[1].clientY
@@ -394,42 +653,71 @@ document.getElementById('hud-toggle').addEventListener('click', () => {
 const legendWrap = document.getElementById('legend-wrap');
 const legendBar = document.getElementById('legend-bar');
 const selPalette = document.getElementById('sel-palette');
-selPalette.addEventListener('change', e => {
-  colorMode = e.target.value;
-  if (colorMode === 'white') {
+
+function updateLegendForColorMode(mode) {
+  if (mode === 'white') {
     legendWrap.style.display = 'none';
-  } else if (colorMode === 'blue-orange') {
+  } else if (mode === 'blue-orange') {
     legendWrap.style.display = 'block';
     legendBar.style.background = 'linear-gradient(90deg, #0084ff 0%, #00f0ff 40%, #ff8c00 75%, #ff4500 100%)';
   } else {
     legendWrap.style.display = 'block';
     legendBar.style.background = 'linear-gradient(90deg, #2563eb 0%, #00f0ff 32%, #d946ef 68%, #ff6b00 100%)';
   }
+}
+
+selPalette.addEventListener('change', e => {
+  if (playMode !== 'off') stopAutomation();
+  colorMode = e.target.value;
+  updateLegendForColorMode(colorMode);
 });
 
 document.getElementById('rng-z').addEventListener('input', e => {
+  if (playMode !== 'off') stopAutomation();
   zScale = parseFloat(e.target.value);
   document.getElementById('val-z').textContent = zScale;
 });
 
 document.getElementById('rng-dot').addEventListener('input', e => {
+  if (playMode !== 'off') stopAutomation();
   baseDotRadius = parseFloat(e.target.value);
   document.getElementById('val-dot').textContent = baseDotRadius.toFixed(1);
 });
 
 document.getElementById('rng-alpha').addEventListener('input', e => {
+  if (playMode !== 'off') stopAutomation();
   baseRayAlpha = parseFloat(e.target.value);
   document.getElementById('val-alpha').textContent = Math.round(baseRayAlpha * 100) + '%';
 });
 
+const btnSeq = document.getElementById('btn-seq');
+btnSeq.addEventListener('click', () => {
+  if (playMode === 'sequence') {
+    stopAutomation();
+  } else {
+    startSequence();
+  }
+});
+
+const btnRnd = document.getElementById('btn-rnd');
+btnRnd.addEventListener('click', () => {
+  if (playMode === 'random') {
+    stopAutomation();
+  } else {
+    startRandomDrift();
+  }
+});
+
 const btnSpin = document.getElementById('btn-spin');
 btnSpin.addEventListener('click', () => {
+  if (playMode !== 'off') stopAutomation();
   autoSpin = !autoSpin;
   btnSpin.classList.toggle('active', autoSpin);
 });
 
 const btnRays = document.getElementById('btn-rays');
 btnRays.addEventListener('click', () => {
+  if (playMode !== 'off') stopAutomation();
   if (rayMode === 'gradient') {
     rayMode = 'solid';
     btnRays.textContent = 'Rays: Solid';
@@ -446,8 +734,10 @@ btnRays.addEventListener('click', () => {
 });
 
 function applyDefaults() {
+  stopAutomation();
   yaw = DEFAULTS.yaw;
   pitch = DEFAULTS.pitch;
+  roll = DEFAULTS.roll;
   zoom = DEFAULTS.zoom;
   panX = DEFAULTS.panX;
   panY = DEFAULTS.panY;
@@ -457,29 +747,8 @@ function applyDefaults() {
   rayMode = DEFAULTS.rayMode;
   colorMode = DEFAULTS.colorMode;
   autoSpin = DEFAULTS.autoSpin;
-
-  document.getElementById('rng-z').value = zScale;
-  document.getElementById('val-z').textContent = zScale;
-  document.getElementById('rng-dot').value = baseDotRadius;
-  document.getElementById('val-dot').textContent = baseDotRadius.toFixed(1);
-  document.getElementById('rng-alpha').value = baseRayAlpha;
-  document.getElementById('val-alpha').textContent = Math.round(baseRayAlpha * 100) + '%';
-
-  selPalette.value = colorMode;
-  selPalette.dispatchEvent(new Event('change'));
-
-  if (rayMode === 'gradient') {
-    btnRays.textContent = 'Rays: Gradient';
-    btnRays.classList.add('active');
-  } else if (rayMode === 'solid') {
-    btnRays.textContent = 'Rays: Solid';
-    btnRays.classList.add('active');
-  } else {
-    btnRays.textContent = 'No Rays';
-    btnRays.classList.remove('active');
-  }
-
-  btnSpin.classList.toggle('active', autoSpin);
+  updateLegendForColorMode(colorMode);
+  syncHudControls();
 }
 
 document.getElementById('btn-reset').addEventListener('click', applyDefaults);
