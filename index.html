@@ -114,7 +114,7 @@
   .ctrl-val {
     font-variant-numeric: tabular-nums;
     color: #00f0ff; font-weight: 700;
-    min-width: 44px; text-align: right; font-size: 11px;
+    min-width: 48px; text-align: right; font-size: 11px;
   }
   .legend-bar {
     height: 5px; border-radius: 999px; width: 100%;
@@ -196,7 +196,7 @@
 
       <div class="ctrl-row">
         <label for="rng-spin">Spin Rate</label>
-        <input type="range" id="rng-spin" min="-2.0" max="10.0" step="0.1" value="1.0" />
+        <input type="range" id="rng-spin" min="-10.0" max="100.0" step="0.5" value="1.0" />
         <span class="ctrl-val" id="val-spin">1.0x</span>
       </div>
 
@@ -208,7 +208,7 @@
 
       <div class="ctrl-row">
         <label for="rng-zoom">Zoom</label>
-        <input type="range" id="rng-zoom" min="0.04" max="1.00" step="0.01" value="0.145" />
+        <input type="range" id="rng-zoom" min="0.00" max="1.00" step="0.005" value="0.145" />
         <span class="ctrl-val" id="val-zoom">0.15</span>
       </div>
 
@@ -254,53 +254,62 @@ const DEFAULTS = {
   xyScale: 1.0,        // 1.0 = 100% true X,Y spread; 0.0 = collapsed onto (0,0)
   dotSize: 2.4,
   rayAlpha: 0.42,
-  spinRate: 1.0,       // Multiplier on base spin velocity (-2.0x to 10.0x)
-  pauseSec: 1.5,       // Pause duration (0.0 to 5.0 seconds) during automated tours
+  spinRate: 1.0,       // Multiplier on base spin velocity (-10.0x to 100.0x)
+  pauseSec: 1.5,       // Default pause duration (0.0 to 5.0 seconds) if a step omits holdMs
   rayMode: 'gradient', // 'gradient' | 'solid' | 'none'
   colorMode: 'heatmap',// 'heatmap' | 'blue-orange' | 'white'
   autoSpin: true
 };
 
-// Curated Public Tour Sequence
+// Curated Public Tour Sequence:
+// Each step supports its own custom:
+//   morphMs  -> transition duration in milliseconds (e.g., 2400 = 2.4s)
+//   holdMs   -> pause duration at this state in milliseconds (optional; falls back to Auto-Pause slider)
+//   spinRate -> continuous rotation multiplier while paused at this state (0 = still, 1.5 = gentle spin, etc.)
 const SEQUENCE_LOOP = false;
 const SEQUENCE = [
   {
     name: "1. Top-Down Constellation",
     yaw: 0.0, pitch: 1.48, roll: 0.0, zoom: 0.11, panX: 0, panY: 20,
-    zScale: 40, xyScale: 1.0, dotSize: 3.0, rayAlpha: 0.35, rayMode: 'none', colorMode: 'heatmap',
-    morphMs: 2400
+    zScale: 40, xyScale: 1.0, dotSize: 3.0, rayAlpha: 0.35, spinRate: 0.8,
+    rayMode: 'none', colorMode: 'heatmap',
+    morphMs: 2400, holdMs: 1800
   },
   {
     name: "2. Swoop & Ignite Rays",
     yaw: -0.75, pitch: 0.42, roll: -0.14, zoom: 0.16, panX: 0, panY: 85,
-    zScale: 135, xyScale: 1.0, dotSize: 2.4, rayAlpha: 0.55, rayMode: 'gradient', colorMode: 'heatmap',
-    morphMs: 2600
+    zScale: 135, xyScale: 1.0, dotSize: 2.4, rayAlpha: 0.55, spinRate: 1.2,
+    rayMode: 'gradient', colorMode: 'heatmap',
+    morphMs: 2600, holdMs: 2000
   },
   {
     name: "3. Low-Horizon Spire Surge",
     yaw: 0.85, pitch: 0.10, roll: 0.12, zoom: 0.21, panX: 0, panY: 130,
-    zScale: 215, xyScale: 1.0, dotSize: 2.2, rayAlpha: 0.48, rayMode: 'solid', colorMode: 'blue-orange',
-    morphMs: 2800
+    zScale: 215, xyScale: 1.0, dotSize: 2.2, rayAlpha: 0.48, spinRate: 1.5,
+    rayMode: 'solid', colorMode: 'blue-orange',
+    morphMs: 2800, holdMs: 2200
   },
   {
     name: "4. Stark White Void Orbit",
     yaw: 2.35, pitch: 0.32, roll: -0.08, zoom: 0.17, panX: 0, panY: 85,
-    zScale: 120, xyScale: 1.0, dotSize: 2.0, rayAlpha: 0.38, rayMode: 'solid', colorMode: 'white',
-    morphMs: 2500
+    zScale: 120, xyScale: 1.0, dotSize: 2.0, rayAlpha: 0.38, spinRate: -1.0,
+    rayMode: 'solid', colorMode: 'white',
+    morphMs: 2200, holdMs: 1800
   },
   {
     name: "5. Close-In River North Core",
     yaw: 3.90, pitch: 0.55, roll: 0.0, zoom: 0.29, panX: 0, panY: 95,
-    zScale: 150, xyScale: 1.0, dotSize: 2.8, rayAlpha: 0.62, rayMode: 'gradient', colorMode: 'heatmap',
-    morphMs: 2600
+    zScale: 150, xyScale: 1.0, dotSize: 2.8, rayAlpha: 0.62, spinRate: 1.0,
+    rayMode: 'gradient', colorMode: 'heatmap',
+    morphMs: 2600, holdMs: 2000
   },
   {
     name: "6. Return Home",
     yaw: DEFAULTS.yaw, pitch: DEFAULTS.pitch, roll: DEFAULTS.roll, zoom: DEFAULTS.zoom,
     panX: DEFAULTS.panX, panY: DEFAULTS.panY, zScale: DEFAULTS.zScale, xyScale: DEFAULTS.xyScale,
-    dotSize: DEFAULTS.dotSize, rayAlpha: DEFAULTS.rayAlpha,
+    dotSize: DEFAULTS.dotSize, rayAlpha: DEFAULTS.rayAlpha, spinRate: DEFAULTS.spinRate,
     rayMode: DEFAULTS.rayMode, colorMode: DEFAULTS.colorMode,
-    morphMs: 2400
+    morphMs: 2400, holdMs: 800
   }
 ];
 
@@ -370,11 +379,12 @@ function generateRandomState() {
   const yawDelta = yawDir * randBetween(1.2, 3.15);
   const newPitch = randBetween(0.08, 1.38);
   const newRoll = (Math.random() < 0.65) ? randBetween(-0.24, 0.24) : 0.0;
-  const newZoom = randBetween(0.10, 0.34);
+  const newZoom = randBetween(0.08, 0.36);
   const newZScale = Math.round(randBetween(0, 220) / 5) * 5;
   const newXyScale = (Math.random() < 0.72) ? 1.0 : Math.round(randBetween(0.25, 0.95) * 100) / 100;
   const newDotSize = Math.round(randBetween(1.6, 3.6) * 5) / 5;
   const newRayAlpha = Math.round(randBetween(0.24, 0.72) * 50) / 50;
+  const newSpinRate = (Math.random() < 0.6) ? Number(randBetween(-1.5, 2.5).toFixed(1)) : 0.0;
   const newRayMode = pickWeighted(['gradient', 'solid', 'none'], [0.55, 0.30, 0.15]);
   const newColorMode = pickWeighted(['heatmap', 'blue-orange', 'white'], [0.55, 0.28, 0.17]);
   const newPanY = Math.round(35 + (1 - newPitch / 1.48) * 65 + (newZScale / 240) * 35);
@@ -390,6 +400,7 @@ function generateRandomState() {
     xyScale: newXyScale,
     dotSize: newDotSize,
     rayAlpha: newRayAlpha,
+    spinRate: newSpinRate,
     rayMode: newRayMode,
     colorMode: newColorMode,
     morphMs: Math.round(randBetween(2200, 3200))
@@ -400,7 +411,7 @@ function captureCurrentState() {
   return {
     yaw, pitch, roll, zoom, panX, panY,
     zScale, xyScale, dotSize: baseDotRadius, rayAlpha: baseRayAlpha,
-    rayMode, colorMode
+    spinRate, rayMode, colorMode
   };
 }
 
@@ -432,7 +443,7 @@ function syncHudControls() {
   document.getElementById('rng-pause').value = pauseSec.toFixed(1);
   document.getElementById('val-pause').textContent = pauseSec.toFixed(1) + 's';
 
-  document.getElementById('rng-zoom').value = zoom.toFixed(2);
+  document.getElementById('rng-zoom').value = zoom.toFixed(3);
   document.getElementById('val-zoom').textContent = zoom.toFixed(2);
 
   const pitchDeg = Math.round(pitch * RAD2DEG);
@@ -521,6 +532,9 @@ function updateAutomation(now) {
     xyScale = lerpNum(seqFrom.xyScale !== undefined ? seqFrom.xyScale : 1, activeTarget.xyScale !== undefined ? activeTarget.xyScale : 1, e);
     baseDotRadius = lerpNum(seqFrom.dotSize, activeTarget.dotSize, e);
     baseRayAlpha = lerpNum(seqFrom.rayAlpha, activeTarget.rayAlpha, e);
+    if (activeTarget.spinRate !== undefined) {
+      spinRate = lerpNum(seqFrom.spinRate, activeTarget.spinRate, e);
+    }
 
     if (rawT >= 0.5) {
       rayMode = activeTarget.rayMode;
@@ -533,8 +547,16 @@ function updateAutomation(now) {
       seqPhaseStart = now;
     }
   } else if (seqPhase === 'hold') {
-    const hold = Math.max(0, pauseSec * 1000);
-    if (now - seqPhaseStart >= hold) {
+    // Allow spinning during the state pause using the state's spinRate (or current spinRate)
+    const holdSpin = (activeTarget.spinRate !== undefined) ? activeTarget.spinRate : 0;
+    if (holdSpin !== 0) {
+      yaw += 0.0028 * holdSpin;
+      syncHudControls();
+    }
+
+    // Use step-specific holdMs if provided on the preset; otherwise use the Auto-Pause slider
+    const holdMs = (activeTarget.holdMs !== undefined) ? activeTarget.holdMs : (pauseSec * 1000);
+    if (now - seqPhaseStart >= Math.max(0, holdMs)) {
       if (playMode === 'sequence') {
         seqIdx++;
         if (seqIdx >= SEQUENCE.length) {
@@ -647,7 +669,6 @@ function render(now) {
     document.getElementById('val-yaw').innerHTML = yawDeg + '&deg;';
   }
 
-  // Scale anchor (X, Y) pro-rata with xyScale so the pivot & rays stay geometrically locked
   const ax = BASE_ANCHOR[0] * xyScale;
   const ay = BASE_ANCHOR[1] * xyScale;
   const az = BASE_ANCHOR[2] * zScale;
@@ -667,7 +688,8 @@ function render(now) {
   }
   projected.sort((a, b) => b.depth - a.depth);
 
-  if (anchorProj && rayMode !== 'none') {
+  // Skip drawing zero-length rays when zoom === 0 (all points collapse onto the single anchor dot)
+  if (anchorProj && rayMode !== 'none' && zoom > 0.0001) {
     ctx.lineCap = 'round';
     for (let i = 0; i < projected.length; i++) {
       const p = projected[i];
@@ -692,15 +714,17 @@ function render(now) {
     }
   }
 
-  for (let i = 0; i < projected.length; i++) {
-    const p = projected[i];
-    const rgb = getHeightRgb(p.z);
-    const zRadiusBoost = 0.85 + 0.55 * (p.z / 20);
-    const r = Math.max(1.1, baseDotRadius * zRadiusBoost * p.scale);
-    ctx.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-    ctx.fill();
+  if (zoom > 0.0001) {
+    for (let i = 0; i < projected.length; i++) {
+      const p = projected[i];
+      const rgb = getHeightRgb(p.z);
+      const zRadiusBoost = 0.85 + 0.55 * (p.z / 20);
+      const r = Math.max(1.1, baseDotRadius * zRadiusBoost * p.scale);
+      ctx.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   if (anchorProj) {
@@ -756,8 +780,10 @@ window.addEventListener('pointerup', () => { isDragging = false; });
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
   if (playMode !== 'off') stopAutomation();
+  if (zoom === 0 && e.deltaY < 0) zoom = 0.005;
   const factor = e.deltaY < 0 ? 1.09 : 0.91;
-  zoom = Math.max(0.04, Math.min(1.00, zoom * factor));
+  zoom = Math.max(0.0, Math.min(1.00, zoom * factor));
+  if (zoom < 0.001) zoom = 0.0;
   syncHudControls();
 }, { passive: false });
 
@@ -779,7 +805,9 @@ canvas.addEventListener('touchmove', e => {
       e.touches[0].clientY - e.touches[1].clientY
     );
     if (lastPinchDist > 0) {
-      zoom = Math.max(0.04, Math.min(1.00, zoom * (dist / lastPinchDist)));
+      if (zoom === 0 && dist > lastPinchDist) zoom = 0.005;
+      zoom = Math.max(0.0, Math.min(1.00, zoom * (dist / lastPinchDist)));
+      if (zoom < 0.001) zoom = 0.0;
       syncHudControls();
     }
     lastPinchDist = dist;
@@ -820,7 +848,7 @@ hudTitle.addEventListener('click', () => {
   }
 });
 
-// 2) Press & hold for 1.5 seconds on HUD Title (great for iPhone/iPad)
+// 2) Press & hold for 1.5 seconds on HUD Title
 let holdTimer = null;
 hudTitle.addEventListener('pointerdown', () => {
   holdTimer = setTimeout(() => {
@@ -844,7 +872,7 @@ if (new URLSearchParams(window.location.search).get('lab') === '1') {
   toggleLabPanel(true);
 }
 
-// Copy Current State to Clipboard
+// Copy Current State to Clipboard (includes spinRate, holdMs, morphMs)
 const btnCopy = document.getElementById('btn-copy-state');
 btnCopy.addEventListener('click', () => {
   const snippet = JSON.stringify({
@@ -859,9 +887,11 @@ btnCopy.addEventListener('click', () => {
     xyScale: Number(xyScale.toFixed(2)),
     dotSize: Number(baseDotRadius.toFixed(1)),
     rayAlpha: Number(baseRayAlpha.toFixed(2)),
+    spinRate: Number(spinRate.toFixed(1)),
     rayMode: rayMode,
     colorMode: colorMode,
-    morphMs: 2500
+    morphMs: 2500,
+    holdMs: Math.round(pauseSec * 1000)
   }, null, 2);
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
